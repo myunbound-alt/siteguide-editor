@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ادیتور زنده HTML و CSS</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ادیتور کد">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f5f6fa;--card:#fff;--text:#1d2433;--muted:#6b7385;--line:#dfe3ec;
+  --brand:#4f46e5;--brand-text:#fff;--ok:#16a34a;--code-bg:#0f172a;--code-text:#e2e8f0;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0b1020;--card:#151b2e;--text:#e8ecf6;--muted:#97a0b8;--line:#2a3350;--brand:#818cf8;--brand-text:#0b1020;--ok:#4ade80;--code-bg:#080c18;--code-text:#e2e8f0;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0b1020;--card:#151b2e;--text:#e8ecf6;--muted:#97a0b8;--line:#2a3350;--brand:#818cf8;--brand-text:#0b1020;--ok:#4ade80;--code-bg:#080c18;--code-text:#e2e8f0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;line-height:1.6}
+header{padding:16px 20px 4px}
+h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 20px 20px;min-height:calc(100vh - 90px)}
+@media (max-width:760px){main{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;min-height:340px}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tab{flex:1;padding:11px;border:0;background:none;color:var(--muted);font:inherit;font-weight:700;cursor:pointer;border-bottom:3px solid transparent}
+.tab[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+textarea{flex:1;width:100%;border:0;resize:none;padding:14px;background:var(--code-bg);color:var(--code-text);font:14px/1.7 ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;outline:none;min-height:260px;tab-size:2}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700}
+.bar small{color:var(--muted);font-weight:400}
+iframe{flex:1;width:100%;border:0;background:#fff;min-height:300px}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line)}
+button.btn{padding:9px 18px;border-radius:10px;border:1px solid var(--brand);font:inherit;font-weight:700;cursor:pointer}
+#accept{background:var(--brand);color:var(--brand-text)}
+#download{background:transparent;color:var(--brand)}
+#download:disabled{opacity:.4;cursor:not-allowed;border-color:var(--line);color:var(--muted)}
+#msg{font-size:13px;color:var(--muted)}
+#msg.ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <h1>ادیتور زنده HTML و CSS</h1>
+  <p>کدت رو بنویس، نتیجه همون لحظه کنارش نشون داده میشه.</p>
+</header>
+<main>
+  <section class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-html" aria-selected="true">HTML</button>
+      <button class="tab" role="tab" id="tab-css" aria-selected="false">CSS</button>
+    </div>
+    <textarea id="code" spellcheck="false" aria-label="کد"></textarea>
+    <div class="actions">
+      <button class="btn" id="accept">ACCEPT</button>
+      <button class="btn" id="download" disabled>دانلود فایل HTML</button>
+      <span id="msg">برای فعال شدن دانلود، اول ACCEPT رو بزن.</span>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="bar"><span>نتیجه</span><small>پیش‌نمایش سایت</small></div>
+    <iframe id="result" sandbox title="نتیجه"></iframe>
+  </section>
+</main>
+<script>
+var store={html:'<h1>سلام دنیا!</h1>\n<p>این یه نمونه‌ست. کدت رو جایگزینش کن.</p>\n<button>یه دکمه</button>',
+css:'body {\n  font-family: Tahoma, sans-serif;\n  text-align: center;\n  background: #eef2ff;\n  padding: 30px;\n}\nh1 { color: #4f46e5; }\nbutton {\n  padding: 10px 20px;\n  border: 0;\n  border-radius: 8px;\n  background: #4f46e5;\n  color: white;\n}'};
+var cur='html',accepted=false;
+var code=document.getElementById('code'),frame=document.getElementById('result'),
+    dl=document.getElementById('download'),msg=document.getElementById('msg');
+
+function build(){
+  return '<!DOCTYPE html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>سایت من</title>\n<style>\n'+store.css+'\n</style>\n</head>\n<body>\n'+store.html+'\n</body>\n</html>';
+}
+function render(){frame.srcdoc=build();}
+function resetAccept(){
+  accepted=false;dl.disabled=true;msg.className='';
+  msg.textContent='برای فعال شدن دانلود، اول ACCEPT رو بزن.';
+}
+function show(tab){
+  store[cur]=code.value;cur=tab;code.value=store[cur];
+  document.getElementById('tab-html').setAttribute('aria-selected',tab==='html');
+  document.getElementById('tab-css').setAttribute('aria-selected',tab==='css');
+}
+document.getElementById('tab-html').onclick=function(){show('html')};
+document.getElementById('tab-css').onclick=function(){show('css')};
+code.addEventListener('input',function(){store[cur]=code.value;render();if(accepted)resetAccept();});
+code.addEventListener('keydown',function(e){
+  if(e.key==='Tab'){e.preventDefault();var s=code.selectionStart;
+    code.value=code.value.slice(0,s)+'  '+code.value.slice(code.selectionEnd);
+    code.selectionStart=code.selectionEnd=s+2;code.dispatchEvent(new Event('input'));}
+});
+document.getElementById('accept').onclick=function(){
+  accepted=true;dl.disabled=false;msg.className='ok';
+  msg.textContent='تایید شد ✓ حالا می‌تونی فایل رو دانلود کنی.';
+};
+dl.onclick=function(){
+  if(!accepted)return;
+  try{
+    var blob=new Blob([build()],{type:'text/html;charset=utf-8'});
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download='index.html';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},1500);
+    msg.className='ok';msg.textContent='فایل index.html دانلود شد ✓';
+  }catch(err){msg.className='';msg.textContent='دانلود نشد، دوباره امتحان کن.';}
+};
+code.value=store.html;render();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}
+</script>
+</body>
+</html>
